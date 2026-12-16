@@ -1,8 +1,19 @@
 import { useState } from 'react';
-import { Check, Mail } from 'lucide-react';
+import { Check, FolderOpen, Mail, ShieldCheck } from 'lucide-react';
 import { STUDIO_METRICS } from '../data/studioData';
+import type { StudioCategoryRecord } from '../utils/catalogValidation';
 
-export function HeroSection() {
+interface HeroSectionProps {
+  onOpenAdminConsole: () => void;
+  extraCategories: StudioCategoryRecord[];
+  onOpenCategory: (categoryId: string) => void;
+}
+
+export function HeroSection({
+  onOpenAdminConsole,
+  extraCategories,
+  onOpenCategory,
+}: HeroSectionProps) {
   const [logoError, setLogoError] = useState(false);
   const [contactRevealed, setContactRevealed] = useState(false);
 
@@ -33,7 +44,7 @@ export function HeroSection() {
               scalable design systems tailored for digital products and ambitious brands.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => setContactRevealed((prev) => !prev)}
@@ -44,12 +55,21 @@ export function HeroSection() {
                 <span>{contactRevealed ? 'Hide Contact Info' : 'Connect With Us'}</span>
               </button>
 
+              <button
+                type="button"
+                onClick={onOpenAdminConsole}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-700 bg-[#0D1426] px-5 py-3 text-sm font-medium text-slate-100 whitespace-nowrap shrink-0 transition-colors duration-150 hover:border-[#22D3EE]/60 hover:text-[#22D3EE] cursor-pointer"
+              >
+                <ShieldCheck className="h-4 w-4 text-[#22D3EE]" />
+                <span>Admin Console</span>
+              </button>
+
               {contactRevealed && (
                 <div
                   role="status"
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#22D3EE]/40 bg-[#0D1426] px-4 py-2 text-sm text-slate-200"
                 >
-                  <Check className="h-4 w-4 text-[#22D3EE]" />
+                  <Check className="h-4 w-4 shrink-0 text-[#22D3EE]" />
                   <span>oipstudio.official@gmail.com · 0715818709 · 0718939372</span>
                 </div>
               )}
@@ -62,6 +82,22 @@ export function HeroSection() {
               <span aria-hidden="true">·</span>
               <span>Prototypes &amp; Design Systems</span>
             </div>
+
+            {extraCategories.length > 0 && (
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                {extraCategories.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    onClick={() => onOpenCategory(category.id)}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0D1426] px-3.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-[#22D3EE]/60 hover:text-[#22D3EE] cursor-pointer"
+                  >
+                    <FolderOpen className="h-3.5 w-3.5 text-[#22D3EE]" />
+                    <span>{category.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Right Column: OIP STUDIO Visual Brand Frame */}

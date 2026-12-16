@@ -1,0 +1,224 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedSignedIn() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedSignedIn() && (
+        request.auth.token.email == 'priyanjithdeepal951@gmail.com' ||
+        request.auth.token.email == 'oipstudio.official@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Pillar 2: Validation Blueprints synchronized with firebase-blueprint.json
+    function isValidCategory(data) {
+      return data.keys().hasAll([
+        'name',
+        'subtitle',
+        'kind',
+        'visibility',
+        'sortOrder',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name',
+        'subtitle',
+        'kind',
+        'visibility',
+        'sortOrder',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 60
+      && data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 80
+      && data.kind in ['web', 'pc']
+      && data.visibility in ['public', 'draft']
+      && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000
+      && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolioApp(data) {
+      return data.keys().hasAll([
+        'title',
+        'categoryId',
+        'badgeLabel',
+        'platformOrHost',
+        'description',
+        'appUrl',
+        'previewImageUrl',
+        'previewAlt',
+        'installable',
+        'visibility',
+        'sortOrder',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title',
+        'categoryId',
+        'badgeLabel',
+        'platformOrHost',
+        'description',
+        'appUrl',
+        'previewImageUrl',
+        'previewAlt',
+        'installable',
+        'visibility',
+        'sortOrder',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 2 && data.title.size() <= 80
+      && data.categoryId is string && data.categoryId.size() >= 2 && data.categoryId.size() <= 64 && data.categoryId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.badgeLabel is string && data.badgeLabel.size() >= 2 && data.badgeLabel.size() <= 60
+      && data.platformOrHost is string && data.platformOrHost.size() >= 2 && data.platformOrHost.size() <= 80
+      && data.description is string && data.description.size() >= 5 && data.description.size() <= 400
+      && data.appUrl is string && data.appUrl.size() >= 8 && data.appUrl.size() <= 300 && data.appUrl.matches('^https://.+')
+      && data.previewImageUrl is string && data.previewImageUrl.size() >= 1 && data.previewImageUrl.size() <= 500 && data.previewImageUrl.matches('^(https://|/).+')
+      && data.previewAlt is string && data.previewAlt.size() >= 2 && data.previewAlt.size() <= 140
+      && data.installable is bool
+      && data.visibility in ['public', 'draft']
+      && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000
+      && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['role', 'label', 'createdAt'])
+      && data.keys().hasOnly(['role', 'label', 'createdAt'])
+      && data.role == 'admin'
+      && data.label is string && data.label.size() >= 2 && data.label.size() <= 80
+      && data.createdAt is timestamp;
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (isAdmin() || (resource != null && existing().visibility == 'public'));
+      allow list: if isAdmin() || existing().visibility == 'public';
+
+      allow create: if isVerifiedSignedIn()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedSignedIn()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'subtitle',
+          'kind',
+          'visibility',
+          'sortOrder',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /apps/{appId} {
+      allow get: if isValidId(appId) && (isAdmin() || (resource != null && existing().visibility == 'public'));
+      allow list: if isAdmin() || existing().visibility == 'public';
+
+      allow create: if isVerifiedSignedIn()
+        && isValidId(appId)
+        && isValidPortfolioApp(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
+
+      allow update: if isVerifiedSignedIn()
+        && isValidId(appId)
+        && isValidPortfolioApp(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'categoryId',
+          'badgeLabel',
+          'platformOrHost',
+          'description',
+          'appUrl',
+          'previewImageUrl',
+          'previewAlt',
+          'installable',
+          'visibility',
+          'sortOrder',
+          'updatedAt'
+        ])
+        && isAdmin()
+        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
+
+      allow delete: if isValidId(appId) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedSignedIn()
+        && isValidId(uid)
+        && isValidAdminMember(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedSignedIn()
+        && isValidId(uid)
+        && isValidAdminMember(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'label'])
+        && isAdmin();
+
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}

@@ -1,30 +1,96 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AboutUsModal } from './components/AboutUsModal';
+import { AdminConsoleModal } from './components/AdminConsoleModal';
+import { CategoryAppsModal } from './components/CategoryAppsModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
-import { PcAppsModal } from './components/PcAppsModal';
 import { TopNavBar } from './components/TopNavBar';
-import { WebAppsModal } from './components/WebAppsModal';
+import { useStudioCatalog } from './hooks/useStudioCatalog';
 
-export default function App() {
+function StudioWorkspace() {
   const [aboutUsOpen, setAboutUsOpen] = useState(false);
-  const [webAppsOpen, setWebAppsOpen] = useState(false);
-  const [pcAppsOpen, setPcAppsOpen] = useState(false);
+  const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
+  const [adminOpen, setAdminOpen] = useState(false);
+
+  const catalog = useStudioCatalog();
+
+  const publicCategories = useMemo(
+    () => catalog.categories.filter((c) => c.visibility === 'public'),
+    [catalog.categories]
+  );
+
+  const publicApps = useMemo(
+    () => catalog.apps.filter((a) => a.visibility === 'public'),
+    [catalog.apps]
+  );
+
+  const extraCategories = useMemo(
+    () =>
+      publicCategories.filter(
+        (c) => c.id !== 'web-apps' && c.id !== 'pc-apps' && c.id !== 'mobile-apps'
+      ),
+    [publicCategories]
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-[#060913] text-[#F8FAFC]">
       <TopNavBar
         onOpenAboutUs={() => setAboutUsOpen(true)}
-        onOpenWebApps={() => setWebAppsOpen(true)}
-        onOpenPcApps={() => setPcAppsOpen(true)}
+        onOpenWebApps={() => setActiveCategoryId('web-apps')}
+        onOpenPcApps={() => setActiveCategoryId('pc-apps')}
+        onOpenMobileApps={() => setActiveCategoryId('mobile-apps')}
       />
       <main className="flex flex-1 flex-col">
-        <HeroSection />
+        <HeroSection
+          onOpenAdminConsole={() => setAdminOpen(true)}
+          extraCategories={extraCategories}
+          onOpenCategory={(categoryId) => setActiveCategoryId(categoryId)}
+        />
       </main>
-      <Footer />
+      <Footer onOpenAdminConsole={() => setAdminOpen(true)} />
+
       <AboutUsModal open={aboutUsOpen} onClose={() => setAboutUsOpen(false)} />
-      <WebAppsModal open={webAppsOpen} onClose={() => setWebAppsOpen(false)} />
-      <PcAppsModal open={pcAppsOpen} onClose={() => setPcAppsOpen(false)} />
+
+      <CategoryAppsModal
+        open={activeCategoryId !== null}
+        activeCategoryId={activeCategoryId}
+        categories={publicCategories}
+        apps={publicApps}
+        onSelectCategory={(categoryId) => setActiveCategoryId(categoryId)}
+        onClose={() => setActiveCategoryId(null)}
+      />
+
+      <AdminConsoleModal
+        open={adminOpen}
+        onClose={() => setAdminOpen(false)}
+        authReady={catalog.authReady}
+        user={catalog.user}
+        isAdmin={catalog.isAdmin}
+        checkingAdmin={catalog.checkingAdmin}
+        authError={catalog.authError}
+        categories={catalog.categories}
+        apps={catalog.apps}
+        starterSynced={catalog.starterSynced}
+        loadingCatalog={catalog.loadingCatalog}
+        catalogError={catalog.catalogError}
+        onSignIn={catalog.handleSignIn}
+        onSignOut={catalog.handleSignOut}
+        onRefresh={() => catalog.refreshCatalog()}
+        onSyncStarter={catalog.syncStarterCatalog}
+        onSaveCategory={catalog.saveCategory}
+        onDeleteCategory={catalog.deleteCategory}
+        onSaveApp={catalog.saveApp}
+        onDeleteApp={catalog.deleteApp}
+      />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <StudioWorkspace />
+    </ErrorBoundary>
   );
 }
