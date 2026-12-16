@@ -1,0 +1,6 @@
+{
+  "name": "OIP STUDIO",
+  "description": "OIP STUDIO — App & Website Design Studio crafting intuitive mobile apps, responsive websites, and digital product interfaces.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
