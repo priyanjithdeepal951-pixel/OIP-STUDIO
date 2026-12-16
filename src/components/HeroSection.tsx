@@ -144,11 +144,11 @@ export function HeroSection({
             <div className="relative flex h-full min-h-[320px] items-center justify-center overflow-hidden rounded-2xl border border-slate-800/90 bg-[#030712] lg:min-h-[420px]">
               {!logoError ? (
                 <img
-                  src="/assets/aistudio/image_a0dcb98f.png"
+                  src="/src/assets/images/oip_studio_logo_hd_1797446907818.jpg"
                   alt="OIP STUDIO metallic hexagon emblem"
                   referrerPolicy="no-referrer"
                   onError={() => setLogoError(true)}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover brightness-[1.08] contrast-[1.06] saturate-[1.05]"
                 />
               ) : (
                 <div className="relative z-10 flex flex-col items-center justify-center p-6 text-center">

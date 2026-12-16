@@ -1,4 +1,4 @@
-import { Check, Copy, Mail, Phone, User, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, Mail, Phone, User, X, Youtube } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface AboutUsModalProps {
@@ -8,6 +8,7 @@ interface AboutUsModalProps {
 
 const STUDIO_EMAIL = 'oipstudio.official@gmail.com';
 const PHONE_NUMBERS = ['0715818709', '0718939372'];
+const YOUTUBE_URL = 'https://www.youtube.com/@oipstudio';
 
 export function AboutUsModal({ open, onClose }: AboutUsModalProps) {
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -160,6 +161,35 @@ export function AboutUsModal({ open, onClose }: AboutUsModalProps) {
                   </>
                 )}
               </button>
+            </div>
+
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <Youtube className="mt-0.5 h-4 w-4 shrink-0 text-[#22D3EE]" />
+                <div className="min-w-0">
+                  <dt className="text-xs text-slate-400">YouTube</dt>
+                  <dd className="mt-0.5 break-all font-['JetBrains_Mono'] text-xs text-[#F8FAFC] sm:text-sm">
+                    <a
+                      href={YOUTUBE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="transition-colors hover:text-[#22D3EE]"
+                    >
+                      youtube.com/@oipstudio
+                    </a>
+                  </dd>
+                </div>
+              </div>
+
+              <a
+                href={YOUTUBE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 bg-[#131C33] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-[#22D3EE]/60 hover:text-[#22D3EE]"
+              >
+                <span>Open</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
             </div>
           </dl>
 
