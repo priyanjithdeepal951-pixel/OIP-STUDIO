@@ -2,6 +2,7 @@ import {
   Briefcase,
   Check,
   CloudUpload,
+  Copy,
   Download,
   ExternalLink,
   FolderPlus,
@@ -18,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { PREVIEW_IMAGE_PRESETS } from '../data/studioData';
 import {
   BLUEPRINT_LIMITS,
@@ -138,6 +140,7 @@ export function AdminConsoleModal({
   const [confirmDeleteAppId, setConfirmDeleteAppId] = useState<string | null>(null);
   const [confirmDeleteCategoryId, setConfirmDeleteCategoryId] = useState<string | null>(null);
   const [syncingStarter, setSyncingStarter] = useState(false);
+  const [copiedDomain, setCopiedDomain] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -433,11 +436,61 @@ export function AdminConsoleModal({
                 previews, and manage your public portfolio.
               </p>
 
-              {authError && (
+              {authError === 'auth/unauthorized-domain' ? (
+                <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-left text-xs leading-relaxed text-amber-100">
+                  <p className="font-semibold text-amber-200">
+                    This domain is not authorized for Google Sign-In yet
+                  </p>
+                  <p className="mt-1.5 text-slate-200">
+                    When opening the shared or published URL, add the current domain below to
+                    Firebase Authentication &rarr; Settings &rarr; Authorized domains:
+                  </p>
+                  {typeof window !== 'undefined' && (
+                    <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-slate-700 bg-[#0D1426] px-3 py-2">
+                      <span className="truncate font-['JetBrains_Mono'] text-[11px] text-[#22D3EE]">
+                        {window.location.hostname}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard
+                            ?.writeText(window.location.hostname)
+                            .then(() => {
+                              setCopiedDomain(true);
+                              setTimeout(() => setCopiedDomain(false), 2000);
+                            });
+                        }}
+                        className="inline-flex shrink-0 items-center gap-1 rounded bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-100 hover:bg-slate-700 cursor-pointer"
+                      >
+                        {copiedDomain ? (
+                          <>
+                            <Check className="h-3 w-3 text-[#22D3EE]" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                  <a
+                    href={`https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex items-center gap-1.5 font-medium text-[#22D3EE] hover:underline"
+                  >
+                    <span>Open Firebase Authorized Domains</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              ) : authError ? (
                 <p className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
                   {authError}
                 </p>
-              )}
+              ) : null}
 
               <button
                 type="button"

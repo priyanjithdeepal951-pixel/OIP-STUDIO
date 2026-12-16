@@ -243,10 +243,23 @@ export function useStudioCatalog() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
       const msg = error instanceof Error ? error.message : 'Google sign-in failed.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(msg);
+      if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
+        return;
       }
+      if (code === 'auth/unauthorized-domain' || msg.includes('auth/unauthorized-domain')) {
+        setAuthError('auth/unauthorized-domain');
+        return;
+      }
+      if (code === 'auth/popup-blocked' || msg.includes('auth/popup-blocked')) {
+        setAuthError('Sign-in popup was blocked by your browser. Please allow popups and try again.');
+        return;
+      }
+      setAuthError(msg);
     }
   }, []);
 
