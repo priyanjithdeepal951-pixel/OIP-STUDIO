@@ -50,6 +50,7 @@ interface AdminConsoleModalProps {
   loadingCatalog: boolean;
   catalogError: string | null;
   onSignIn: () => Promise<void>;
+  onRedirectSignIn?: () => Promise<void>;
   onSignOut: () => Promise<void>;
   onRefresh: () => Promise<void>;
   onSyncStarter: () => Promise<void>;
@@ -100,6 +101,7 @@ export function AdminConsoleModal({
   loadingCatalog,
   catalogError,
   onSignIn,
+  onRedirectSignIn,
   onSignOut,
   onRefresh,
   onSyncStarter,
@@ -344,7 +346,7 @@ export function AdminConsoleModal({
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0D1426] shadow-2xl"
+        className="relative flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0D1426] shadow-2xl overscroll-contain"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Utility Header */}
@@ -500,6 +502,16 @@ export function AdminConsoleModal({
                 <LogIn className="h-4 w-4" />
                 <span>Sign In with Google</span>
               </button>
+
+              {onRedirectSignIn && typeof window !== 'undefined' && window.self === window.top && (
+                <button
+                  type="button"
+                  onClick={() => void onRedirectSignIn()}
+                  className="mt-2.5 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-slate-700 bg-[#0D1426] px-4 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-[#22D3EE]/60 hover:text-[#22D3EE] cursor-pointer"
+                >
+                  <span>Having popup issues on mobile? Sign In via Redirect</span>
+                </button>
+              )}
             </div>
           ) : !isAdmin ? (
             <div className="mx-auto my-8 max-w-md rounded-2xl border border-amber-500/30 bg-[#060913] p-7 text-center">

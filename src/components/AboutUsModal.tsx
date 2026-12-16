@@ -52,10 +52,10 @@ export function AboutUsModal({ open, onClose }: AboutUsModalProps) {
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0D1426] shadow-2xl"
+        className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-700/80 bg-[#0D1426] shadow-2xl overscroll-contain"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-4 border-b border-slate-800 px-6 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-slate-800 bg-[#0D1426]/95 px-5 py-3.5 backdrop-blur-md sm:px-6 sm:py-4">
           <div className="flex items-center gap-3">
             <img
               src="/assets/aistudio/image_a0dcb98f.png"
@@ -133,7 +133,7 @@ export function AboutUsModal({ open, onClose }: AboutUsModalProps) {
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#22D3EE]" />
                 <div className="min-w-0">
                   <dt className="text-xs text-slate-400">Email</dt>
-                  <dd className="mt-0.5 break-all font-['JetBrains_Mono'] text-xs text-[#F8FAFC] sm:text-sm">
+                  <dd className="mt-0.5 break-words font-['JetBrains_Mono'] text-[11px] text-[#F8FAFC] sm:text-sm">
                     <a
                       href={`mailto:${STUDIO_EMAIL}`}
                       className="transition-colors hover:text-[#22D3EE]"

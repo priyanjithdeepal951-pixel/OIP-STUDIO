@@ -86,6 +86,7 @@ function StudioWorkspace() {
         loadingCatalog={catalog.loadingCatalog}
         catalogError={catalog.catalogError}
         onSignIn={catalog.handleSignIn}
+        onRedirectSignIn={catalog.handleRedirectSignIn}
         onSignOut={catalog.handleSignOut}
         onRefresh={() => catalog.refreshCatalog()}
         onSyncStarter={catalog.syncStarterCatalog}

@@ -1,6 +1,8 @@
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -121,6 +123,19 @@ export function useStudioCatalog() {
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
   useEffect(() => {
+    void getRedirectResult(auth).catch((error) => {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      const msg = error instanceof Error ? error.message : 'Google sign-in failed.';
+      if (code === 'auth/unauthorized-domain' || msg.includes('auth/unauthorized-domain')) {
+        setAuthError('auth/unauthorized-domain');
+      } else if (code !== 'auth/popup-closed-by-user') {
+        setAuthError(msg);
+      }
+    });
+
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (!nextUser) {
@@ -238,6 +253,24 @@ export function useStudioCatalog() {
     return isAdmin ? merged : merged.filter((a) => a.visibility === 'public');
   }, [cloudApps, starterSynced, isAdmin]);
 
+  const handleRedirectSignIn = useCallback(async () => {
+    setAuthError(null);
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      const msg = error instanceof Error ? error.message : 'Google sign-in failed.';
+      if (code === 'auth/unauthorized-domain' || msg.includes('auth/unauthorized-domain')) {
+        setAuthError('auth/unauthorized-domain');
+        return;
+      }
+      setAuthError(msg);
+    }
+  }, []);
+
   const handleSignIn = useCallback(async () => {
     setAuthError(null);
     try {
@@ -255,13 +288,23 @@ export function useStudioCatalog() {
         setAuthError('auth/unauthorized-domain');
         return;
       }
-      if (code === 'auth/popup-blocked' || msg.includes('auth/popup-blocked')) {
+      const isTopLevelWindow = typeof window !== 'undefined' && window.self === window.top;
+      if (
+        (code === 'auth/popup-blocked' ||
+          code === 'auth/operation-not-supported-in-this-environment' ||
+          msg.includes('popup-blocked')) &&
+        isTopLevelWindow
+      ) {
+        await handleRedirectSignIn();
+        return;
+      }
+      if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
         setAuthError('Sign-in popup was blocked by your browser. Please allow popups and try again.');
         return;
       }
       setAuthError(msg);
     }
-  }, []);
+  }, [handleRedirectSignIn]);
 
   const handleSignOut = useCallback(async () => {
     setAuthError(null);
@@ -637,6 +680,7 @@ export function useStudioCatalog() {
     loadingCatalog,
     catalogError,
     handleSignIn,
+    handleRedirectSignIn,
     handleSignOut,
     refreshCatalog,
     syncStarterCatalog,

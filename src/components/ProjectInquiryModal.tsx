@@ -92,10 +92,10 @@ export function ProjectInquiryModal({
       onClick={onClose}
     >
       <div
-        className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-700/80 bg-[#0D1426] shadow-2xl"
+        className="relative max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-700/80 bg-[#0D1426] shadow-2xl overscroll-contain"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-slate-800 bg-[#0D1426]/95 px-6 py-4 backdrop-blur-md">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-slate-800 bg-[#0D1426]/95 px-4 py-3.5 backdrop-blur-md sm:px-6 sm:py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#22D3EE]/30 bg-[#060913] text-[#22D3EE]">
               <Briefcase className="h-5 w-5" />
@@ -121,7 +121,7 @@ export function ProjectInquiryModal({
           </button>
         </div>
 
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           {submittedRef ? (
             <div className="rounded-xl border border-[#22D3EE]/40 bg-[#060913] p-6 text-center">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[#22D3EE]/40 bg-[#22D3EE]/10 text-[#22D3EE]">

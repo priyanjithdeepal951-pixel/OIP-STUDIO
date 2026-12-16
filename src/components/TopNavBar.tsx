@@ -119,10 +119,10 @@ export function TopNavBar({
         </div>
       </div>
 
-      {/* Mobile Compact Single-Line Category Strip */}
+      {/* Mobile Compact Category Strip */}
       <nav
         aria-label="Mobile navigation"
-        className="flex items-center justify-center gap-1.5 border-t border-slate-800/60 px-3 py-1 text-[11px] text-slate-300 whitespace-nowrap md:hidden"
+        className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 border-t border-slate-800/60 px-3 py-1 text-[11px] text-slate-300 md:hidden"
       >
         {navItems}
       </nav>

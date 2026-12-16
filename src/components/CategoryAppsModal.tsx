@@ -136,12 +136,12 @@ export function CategoryAppsModal({
       onClick={onClose}
     >
       <div
-        className={`relative max-h-[90vh] w-full ${
+        className={`relative max-h-[90dvh] w-full ${
           categoryApps.length <= 1 && isPcLayout ? 'max-w-2xl' : 'max-w-4xl'
-        } overflow-y-auto rounded-2xl border border-slate-700/80 bg-[#0D1426] shadow-2xl`}
+        } overflow-y-auto rounded-2xl border border-slate-700/80 bg-[#0D1426] shadow-2xl overscroll-contain`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 border-b border-slate-800 bg-[#0D1426]/95 px-6 py-4 backdrop-blur-md">
+        <div className="sticky top-0 z-10 border-b border-slate-800 bg-[#0D1426]/95 px-4 py-3.5 backdrop-blur-md sm:px-6 sm:py-4">
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-xs font-medium text-[#22D3EE]">
@@ -194,7 +194,7 @@ export function CategoryAppsModal({
           )}
         </div>
 
-        <div className="p-6 md:p-7">
+        <div className="p-4 sm:p-6 md:p-7">
           {categoryApps.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-800 bg-[#060913] p-8 text-center">
               <p className="font-['Outfit'] text-base font-medium text-slate-200">
@@ -281,14 +281,14 @@ export function CategoryAppsModal({
                       <div className="mt-5 border-t border-slate-800/80 pt-4">
                         {isInstallable ? (
                           <>
-                            <div className="flex flex-wrap items-center gap-3">
+                            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                               <button
                                 type="button"
                                 onClick={() =>
                                   setInstallOpenId((prev) => (prev === app.id ? null : app.id))
                                 }
                                 aria-expanded={isInstallExpanded}
-                                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#22D3EE] px-5 py-2.5 text-sm font-semibold text-[#060913] whitespace-nowrap transition-colors hover:bg-[#67E8F9] cursor-pointer"
+                                className="inline-flex min-h-[44px] min-w-[135px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#22D3EE] px-4 py-2.5 text-sm font-semibold text-[#060913] whitespace-nowrap transition-colors hover:bg-[#67E8F9] cursor-pointer sm:px-5"
                               >
                                 <Download className="h-4 w-4" />
                                 <span>Install Me</span>
@@ -298,7 +298,7 @@ export function CategoryAppsModal({
                                 href={safeHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-700 bg-[#0D1426] px-4 py-2.5 text-sm font-medium text-slate-100 whitespace-nowrap transition-colors hover:border-[#22D3EE]/60 hover:text-[#22D3EE]"
+                                className="inline-flex min-h-[44px] min-w-[125px] flex-1 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-[#0D1426] px-4 py-2.5 text-sm font-medium text-slate-100 whitespace-nowrap transition-colors hover:border-[#22D3EE]/60 hover:text-[#22D3EE] sm:flex-initial"
                               >
                                 <span>Open App</span>
                                 <ExternalLink className="h-4 w-4" />

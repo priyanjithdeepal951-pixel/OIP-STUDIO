@@ -141,7 +141,7 @@ export function HeroSection({
 
           {/* Right Column: OIP STUDIO Visual Brand Frame */}
           <div className="lg:col-span-5">
-            <div className="relative flex h-full min-h-[320px] items-center justify-center overflow-hidden rounded-2xl border border-slate-800/90 bg-[#030712] lg:min-h-[420px]">
+            <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-800/90 bg-[#030712] sm:aspect-auto sm:h-full sm:min-h-[340px] lg:min-h-[420px]">
               {!logoError ? (
                 <img
                   src="/src/assets/images/oip_studio_logo_hd_1797446907818.jpg"
