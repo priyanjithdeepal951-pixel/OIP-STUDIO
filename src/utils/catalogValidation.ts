@@ -310,3 +310,156 @@ export function mergeAppsWithDefaults(
     (a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title)
   );
 }
+
+export const PROJECT_INQUIRY_TYPES = [
+  'Web App',
+  'Mobile App',
+  'PC / Desktop App',
+  'Website Design',
+  'UI/UX System',
+] as const;
+
+export const PROJECT_INQUIRY_TIMELINES = [
+  'Urgent (1-2 Weeks)',
+  'Standard (2-4 Weeks)',
+  'Flexible',
+] as const;
+
+export type ProjectInquiryType = (typeof PROJECT_INQUIRY_TYPES)[number];
+export type ProjectInquiryTimeline = (typeof PROJECT_INQUIRY_TIMELINES)[number];
+export type InquiryStatus = 'new' | 'reviewed' | 'completed';
+
+export interface ProjectInquiryInput {
+  clientName: string;
+  contactInfo: string;
+  projectType: ProjectInquiryType;
+  timeline: ProjectInquiryTimeline;
+  projectBrief: string;
+}
+
+export interface ProjectInquiryRecord extends ProjectInquiryInput {
+  id: string;
+  status: InquiryStatus;
+  createdAtLabel: string;
+}
+
+export const INQUIRY_LIMITS = {
+  clientNameMin: 2,
+  clientNameMax: 80,
+  contactInfoMin: 5,
+  contactInfoMax: 120,
+  projectBriefMin: 10,
+  projectBriefMax: 800,
+} as const;
+
+export function validateProjectInquiryInput(
+  input: ProjectInquiryInput
+): ValidationResult<ProjectInquiryInput> {
+  const errors: ValidationResult<ProjectInquiryInput>['errors'] = {};
+  const clientName = input.clientName.trim();
+  const contactInfo = input.contactInfo.trim();
+  const projectBrief = input.projectBrief.trim();
+
+  if (
+    clientName.length < INQUIRY_LIMITS.clientNameMin ||
+    clientName.length > INQUIRY_LIMITS.clientNameMax
+  ) {
+    errors.clientName = `Please enter your name (${INQUIRY_LIMITS.clientNameMin}-${INQUIRY_LIMITS.clientNameMax} characters).`;
+  }
+
+  if (
+    contactInfo.length < INQUIRY_LIMITS.contactInfoMin ||
+    contactInfo.length > INQUIRY_LIMITS.contactInfoMax
+  ) {
+    errors.contactInfo = `Please enter a valid email or phone number (${INQUIRY_LIMITS.contactInfoMin}-${INQUIRY_LIMITS.contactInfoMax} characters).`;
+  }
+
+  if (!PROJECT_INQUIRY_TYPES.includes(input.projectType)) {
+    errors.projectType = 'Please choose a project type.';
+  }
+
+  if (!PROJECT_INQUIRY_TIMELINES.includes(input.timeline)) {
+    errors.timeline = 'Please choose a timeline.';
+  }
+
+  if (
+    projectBrief.length < INQUIRY_LIMITS.projectBriefMin ||
+    projectBrief.length > INQUIRY_LIMITS.projectBriefMax
+  ) {
+    errors.projectBrief = `Please describe your project (${INQUIRY_LIMITS.projectBriefMin}-${INQUIRY_LIMITS.projectBriefMax} characters).`;
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return { valid: false, errors };
+  }
+
+  return {
+    valid: true,
+    errors: {},
+    sanitized: {
+      clientName,
+      contactInfo,
+      projectType: input.projectType,
+      timeline: input.timeline,
+      projectBrief,
+    },
+  };
+}
+
+export interface StudioOverviewSummary {
+  totalPublishedApps: number;
+  totalCategories: number;
+  installableAppsCount: number;
+  categoryBreakdownText: string;
+  categoryNamesText: string;
+  installablePreviewText: string;
+  firstPopulatedCategoryId: string;
+  pcCategoryId: string;
+}
+
+export function computeRealStudioOverview(
+  categories: StudioCategoryRecord[],
+  apps: StudioAppRecord[]
+): StudioOverviewSummary {
+  const pcCategoryIds = new Set(
+    categories.filter((c) => c.kind === 'pc').map((c) => c.id)
+  );
+  const installableApps = apps.filter(
+    (app) => app.installable || pcCategoryIds.has(app.categoryId)
+  );
+
+  const breakdownParts = categories
+    .map((cat) => {
+      const count = apps.filter((a) => a.categoryId === cat.id).length;
+      return count > 0 ? `${count} in ${cat.name}` : null;
+    })
+    .filter((part): part is string => part !== null);
+
+  const firstPopulatedCategory =
+    categories.find((cat) => apps.some((a) => a.categoryId === cat.id)) ?? categories[0];
+
+  const pcCategory =
+    categories.find((cat) => cat.kind === 'pc') ?? categories[0];
+
+  const installableNames = installableApps.map((a) => a.title).slice(0, 2).join(', ');
+
+  return {
+    totalPublishedApps: apps.length,
+    totalCategories: categories.length,
+    installableAppsCount: installableApps.length,
+    categoryBreakdownText:
+      breakdownParts.length > 0
+        ? breakdownParts.join(' · ')
+        : 'Add apps in Admin Console to populate your showcase',
+    categoryNamesText:
+      categories.map((c) => c.name).join(' · ') || 'No public categories configured',
+    installablePreviewText:
+      installableNames
+        ? `Desktop PWA & launcher ready: ${installableNames}`
+        : 'No desktop-installable apps published yet',
+    firstPopulatedCategoryId: firstPopulatedCategory?.id ?? 'web-apps',
+    pcCategoryId: pcCategory?.id ?? 'pc-apps',
+  };
+}
+
+

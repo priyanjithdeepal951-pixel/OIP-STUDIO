@@ -11,12 +11,14 @@ import {
   getDoc,
   getDocs,
   limit,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
   updateDoc,
   where,
   writeBatch,
+  type Timestamp,
 } from 'firebase/firestore';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_CATALOG_APPS, DEFAULT_CATEGORIES } from '../data/studioData';
@@ -28,8 +30,14 @@ import {
   slugifyCatalogId,
   validateAppInput,
   validateCategoryInput,
+  validateProjectInquiryInput,
   type AppFormInput,
   type CategoryFormInput,
+  type InquiryStatus,
+  type ProjectInquiryInput,
+  type ProjectInquiryRecord,
+  type ProjectInquiryTimeline,
+  type ProjectInquiryType,
   type StudioAppRecord,
   type StudioCategoryRecord,
 } from '../utils/catalogValidation';
@@ -69,6 +77,31 @@ function mapAppDoc(id: string, data: Record<string, unknown>): StudioAppRecord {
   };
 }
 
+function mapInquiryDoc(id: string, data: Record<string, unknown>): ProjectInquiryRecord {
+  const rawTimestamp = data.createdAt as Timestamp | undefined;
+  const createdAtLabel =
+    rawTimestamp && typeof rawTimestamp.toDate === 'function'
+      ? rawTimestamp.toDate().toLocaleString()
+      : 'Just now';
+
+  return {
+    id,
+    clientName: typeof data.clientName === 'string' ? data.clientName : 'Client',
+    contactInfo: typeof data.contactInfo === 'string' ? data.contactInfo : '',
+    projectType: (typeof data.projectType === 'string'
+      ? data.projectType
+      : 'Web App') as ProjectInquiryType,
+    timeline: (typeof data.timeline === 'string'
+      ? data.timeline
+      : 'Flexible') as ProjectInquiryTimeline,
+    projectBrief: typeof data.projectBrief === 'string' ? data.projectBrief : '',
+    status: (data.status === 'reviewed' || data.status === 'completed'
+      ? data.status
+      : 'new') as InquiryStatus,
+    createdAtLabel,
+  };
+}
+
 function pickUniqueId(baseSlug: string, existingIds: Set<string>): string {
   if (!existingIds.has(baseSlug)) return baseSlug;
   return `${baseSlug.slice(0, 48)}-${Date.now().toString(36)}`;
@@ -83,6 +116,7 @@ export function useStudioCatalog() {
 
   const [cloudCategories, setCloudCategories] = useState<StudioCategoryRecord[]>([]);
   const [cloudApps, setCloudApps] = useState<StudioAppRecord[]>([]);
+  const [inquiries, setInquiries] = useState<ProjectInquiryRecord[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
@@ -91,6 +125,7 @@ export function useStudioCatalog() {
       setUser(nextUser);
       if (!nextUser) {
         setIsAdmin(false);
+        setInquiries([]);
         setCheckingAdmin(false);
         setAuthReady(true);
         return;
@@ -105,6 +140,7 @@ export function useStudioCatalog() {
 
       if (!nextUser.emailVerified) {
         setIsAdmin(false);
+        setInquiries([]);
         setCheckingAdmin(false);
         setAuthReady(true);
         return;
@@ -149,17 +185,27 @@ export function useStudioCatalog() {
               limit(100)
             );
 
-        const [catSnap, appSnap] = await Promise.all([
+        const inquiriesPromise = loadAsAdmin
+          ? getDocs(
+              query(collection(db, 'inquiries'), orderBy('createdAt', 'desc'), limit(50))
+            ).catch((err) => handleFirestoreError(err, OperationType.LIST, 'inquiries'))
+          : Promise.resolve(null);
+
+        const [catSnap, appSnap, inqSnap] = await Promise.all([
           getDocs(categoriesQuery).catch((err) =>
             handleFirestoreError(err, OperationType.LIST, 'categories')
           ),
           getDocs(appsQuery).catch((err) =>
             handleFirestoreError(err, OperationType.LIST, 'apps')
           ),
+          inquiriesPromise,
         ]);
 
         setCloudCategories(catSnap.docs.map((d) => mapCategoryDoc(d.id, d.data())));
         setCloudApps(appSnap.docs.map((d) => mapAppDoc(d.id, d.data())));
+        if (inqSnap) {
+          setInquiries(inqSnap.docs.map((d) => mapInquiryDoc(d.id, d.data())));
+        }
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unable to load catalog.';
         setCatalogError(message);
@@ -497,6 +543,72 @@ export function useStudioCatalog() {
     [ensureMissingStarterAppsInCloud, isAdmin, refreshCatalog]
   );
 
+  const submitProjectInquiry = useCallback(
+    async (input: ProjectInquiryInput): Promise<string> => {
+      const validation = validateProjectInquiryInput(input);
+      if (!validation.valid || !validation.sanitized) {
+        const firstError =
+          Object.values(validation.errors)[0] || 'Please fill in all required project details.';
+        throw new Error(firstError);
+      }
+
+      const data = validation.sanitized;
+      const inquiryId = `inq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const docPath = `inquiries/${inquiryId}`;
+
+      try {
+        await setDoc(doc(db, 'inquiries', inquiryId), {
+          clientName: data.clientName,
+          contactInfo: data.contactInfo,
+          projectType: data.projectType,
+          timeline: data.timeline,
+          projectBrief: data.projectBrief,
+          status: 'new',
+          createdAt: serverTimestamp(),
+        });
+        if (isAdmin) {
+          await refreshCatalog(true);
+        }
+        return inquiryId;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, docPath);
+      }
+    },
+    [isAdmin, refreshCatalog]
+  );
+
+  const updateInquiryStatus = useCallback(
+    async (inquiryId: string, status: InquiryStatus) => {
+      if (!auth.currentUser?.uid || !isAdmin) {
+        throw new Error('Admin authentication required.');
+      }
+      const docPath = `inquiries/${inquiryId}`;
+      try {
+        await updateDoc(doc(db, 'inquiries', inquiryId), { status });
+        await refreshCatalog(true);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, docPath);
+      }
+    },
+    [isAdmin, refreshCatalog]
+  );
+
+  const deleteInquiry = useCallback(
+    async (inquiryId: string) => {
+      if (!auth.currentUser?.uid || !isAdmin) {
+        throw new Error('Admin authentication required.');
+      }
+      const docPath = `inquiries/${inquiryId}`;
+      try {
+        await deleteDoc(doc(db, 'inquiries', inquiryId));
+        await refreshCatalog(true);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, docPath);
+      }
+    },
+    [isAdmin, refreshCatalog]
+  );
+
   return {
     authReady,
     user,
@@ -505,6 +617,7 @@ export function useStudioCatalog() {
     authError,
     categories,
     apps,
+    inquiries,
     cloudCategories,
     cloudApps,
     starterSynced,
@@ -518,5 +631,8 @@ export function useStudioCatalog() {
     deleteCategory,
     saveApp,
     deleteApp,
+    submitProjectInquiry,
+    updateInquiryStatus,
+    deleteInquiry,
   };
 }

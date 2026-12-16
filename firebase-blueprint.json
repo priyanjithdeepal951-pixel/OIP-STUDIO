@@ -185,6 +185,60 @@
         }
       },
       "required": ["role", "label", "createdAt"]
+    },
+    "ProjectInquiry": {
+      "title": "ProjectInquiry",
+      "description": "Client project submission handed over to OIP STUDIO from the Welcome Page.",
+      "type": "object",
+      "properties": {
+        "clientName": {
+          "type": "string",
+          "description": "Client or company contact name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "contactInfo": {
+          "type": "string",
+          "description": "Client email address or phone number.",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "projectType": {
+          "type": "string",
+          "description": "Requested service category.",
+          "enum": ["Web App", "Mobile App", "PC / Desktop App", "Website Design", "UI/UX System"]
+        },
+        "timeline": {
+          "type": "string",
+          "description": "Expected timeline preference.",
+          "enum": ["Urgent (1-2 Weeks)", "Standard (2-4 Weeks)", "Flexible"]
+        },
+        "projectBrief": {
+          "type": "string",
+          "description": "Description of the work or app the client wants OIP STUDIO to build.",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "status": {
+          "type": "string",
+          "description": "Admin review workflow status.",
+          "enum": ["new", "reviewed", "completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the inquiry was submitted."
+        }
+      },
+      "required": [
+        "clientName",
+        "contactInfo",
+        "projectType",
+        "timeline",
+        "projectBrief",
+        "status",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -205,6 +259,12 @@
         "$ref": "#/entities/AdminMember"
       },
       "description": "Admin access roster keyed by authenticated user UID."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": {
+        "$ref": "#/entities/ProjectInquiry"
+      },
+      "description": "Private client project handoff submissions viewable only by verified admins."
     }
   }
 }

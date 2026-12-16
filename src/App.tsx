@@ -5,12 +5,14 @@ import { CategoryAppsModal } from './components/CategoryAppsModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
+import { ProjectInquiryModal } from './components/ProjectInquiryModal';
 import { TopNavBar } from './components/TopNavBar';
 import { useStudioCatalog } from './hooks/useStudioCatalog';
 
 function StudioWorkspace() {
   const [aboutUsOpen, setAboutUsOpen] = useState(false);
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
+  const [projectInquiryOpen, setProjectInquiryOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
 
   const catalog = useStudioCatalog();
@@ -43,7 +45,9 @@ function StudioWorkspace() {
       />
       <main className="flex flex-1 flex-col">
         <HeroSection
-          onOpenAdminConsole={() => setAdminOpen(true)}
+          onOpenProjectInquiry={() => setProjectInquiryOpen(true)}
+          publicCategories={publicCategories}
+          publicApps={publicApps}
           extraCategories={extraCategories}
           onOpenCategory={(categoryId) => setActiveCategoryId(categoryId)}
         />
@@ -51,6 +55,12 @@ function StudioWorkspace() {
       <Footer onOpenAdminConsole={() => setAdminOpen(true)} />
 
       <AboutUsModal open={aboutUsOpen} onClose={() => setAboutUsOpen(false)} />
+
+      <ProjectInquiryModal
+        open={projectInquiryOpen}
+        onClose={() => setProjectInquiryOpen(false)}
+        onSubmitInquiry={catalog.submitProjectInquiry}
+      />
 
       <CategoryAppsModal
         open={activeCategoryId !== null}
@@ -71,6 +81,7 @@ function StudioWorkspace() {
         authError={catalog.authError}
         categories={catalog.categories}
         apps={catalog.apps}
+        inquiries={catalog.inquiries}
         starterSynced={catalog.starterSynced}
         loadingCatalog={catalog.loadingCatalog}
         catalogError={catalog.catalogError}
@@ -82,6 +93,8 @@ function StudioWorkspace() {
         onDeleteCategory={catalog.deleteCategory}
         onSaveApp={catalog.saveApp}
         onDeleteApp={catalog.deleteApp}
+        onUpdateInquiryStatus={catalog.updateInquiryStatus}
+        onDeleteInquiry={catalog.deleteInquiry}
       />
     </div>
   );

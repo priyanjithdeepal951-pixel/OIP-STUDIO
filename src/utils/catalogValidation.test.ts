@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  computeRealStudioOverview,
   isBootstrappedAdminEmail,
   isSafeHttpsUrl,
   isSafePreviewUrl,
@@ -9,6 +10,7 @@ import {
   slugifyCatalogId,
   validateAppInput,
   validateCategoryInput,
+  validateProjectInquiryInput,
   type StudioAppRecord,
   type StudioCategoryRecord,
 } from './catalogValidation.ts';
@@ -164,4 +166,86 @@ test('mergeCategoriesWithDefaults and mergeAppsWithDefaults overlay cloud record
   const syncedMerged = mergeAppsWithDefaults(defaultApps, cloudApps, true);
   assert.equal(syncedMerged.length, 1);
   assert.equal(syncedMerged[0].id, 'custom-1');
+});
+
+test('validateProjectInquiryInput enforces inquiry bounds and trims values', () => {
+  const valid = validateProjectInquiryInput({
+    clientName: '  Kasun Perera  ',
+    contactInfo: '  0711234567  ',
+    projectType: 'Mobile App',
+    timeline: 'Standard (2-4 Weeks)',
+    projectBrief: 'Need an Android & iOS booking app designed for our salon.',
+  });
+  assert.equal(valid.valid, true);
+  assert.equal(valid.sanitized?.clientName, 'Kasun Perera');
+
+  const invalid = validateProjectInquiryInput({
+    clientName: 'K',
+    contactInfo: '12',
+    projectType: 'Web App',
+    timeline: 'Flexible',
+    projectBrief: 'Too short',
+  });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.errors.clientName);
+  assert.ok(invalid.errors.contactInfo);
+  assert.ok(invalid.errors.projectBrief);
+});
+
+test('computeRealStudioOverview computes real counts from categories and apps', () => {
+  const cats: StudioCategoryRecord[] = [
+    {
+      id: 'web-apps',
+      name: 'My Web Apps',
+      subtitle: 'Web',
+      kind: 'web',
+      visibility: 'public',
+      sortOrder: 1,
+    },
+    {
+      id: 'pc-apps',
+      name: 'My PC Apps',
+      subtitle: 'PC',
+      kind: 'pc',
+      visibility: 'public',
+      sortOrder: 2,
+    },
+  ];
+  const appList: StudioAppRecord[] = [
+    {
+      id: 'a1',
+      title: 'Web One',
+      categoryId: 'web-apps',
+      badgeLabel: 'Web',
+      platformOrHost: 'Netlify',
+      description: 'First web app',
+      appUrl: 'https://example.com',
+      previewImageUrl: '/assets/web-apps/slbuilder.png',
+      previewAlt: 'Preview',
+      installable: false,
+      visibility: 'public',
+      sortOrder: 1,
+    },
+    {
+      id: 'a2',
+      title: 'PC Studio',
+      categoryId: 'pc-apps',
+      badgeLabel: 'Desktop',
+      platformOrHost: 'PWA',
+      description: 'First PC app',
+      appUrl: 'https://example.org',
+      previewImageUrl: '/assets/pc-apps/sl-builder-pc.png',
+      previewAlt: 'Preview',
+      installable: true,
+      visibility: 'public',
+      sortOrder: 2,
+    },
+  ];
+
+  const overview = computeRealStudioOverview(cats, appList);
+  assert.equal(overview.totalPublishedApps, 2);
+  assert.equal(overview.totalCategories, 2);
+  assert.equal(overview.installableAppsCount, 1);
+  assert.ok(overview.categoryBreakdownText.includes('1 in My Web Apps'));
+  assert.ok(overview.installablePreviewText.includes('PC Studio'));
 });

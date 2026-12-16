@@ -1,21 +1,60 @@
-import { useState } from 'react';
-import { Check, FolderOpen, Mail, ShieldCheck } from 'lucide-react';
-import { STUDIO_METRICS } from '../data/studioData';
-import type { StudioCategoryRecord } from '../utils/catalogValidation';
+import { useMemo, useState } from 'react';
+import { Briefcase, Check, FolderOpen, Mail } from 'lucide-react';
+import {
+  computeRealStudioOverview,
+  type StudioAppRecord,
+  type StudioCategoryRecord,
+} from '../utils/catalogValidation';
 
 interface HeroSectionProps {
-  onOpenAdminConsole: () => void;
+  onOpenProjectInquiry: () => void;
+  publicCategories: StudioCategoryRecord[];
+  publicApps: StudioAppRecord[];
   extraCategories: StudioCategoryRecord[];
   onOpenCategory: (categoryId: string) => void;
 }
 
 export function HeroSection({
-  onOpenAdminConsole,
+  onOpenProjectInquiry,
+  publicCategories,
+  publicApps,
   extraCategories,
   onOpenCategory,
 }: HeroSectionProps) {
   const [logoError, setLogoError] = useState(false);
   const [contactRevealed, setContactRevealed] = useState(false);
+
+  const overview = useMemo(
+    () => computeRealStudioOverview(publicCategories, publicApps),
+    [publicCategories, publicApps]
+  );
+
+  const realCards = [
+    {
+      value: String(overview.totalPublishedApps),
+      label: 'Published Studio Apps',
+      context: overview.categoryBreakdownText,
+      onClick: () => onOpenCategory(overview.firstPopulatedCategoryId),
+    },
+    {
+      value: String(overview.totalCategories),
+      label: 'Active App Categories',
+      context: overview.categoryNamesText,
+      onClick: () => onOpenCategory(publicCategories[0]?.id ?? 'web-apps'),
+    },
+    {
+      value: String(overview.installableAppsCount),
+      label: 'Installable PC Apps',
+      context: overview.installablePreviewText,
+      onClick: () => onOpenCategory(overview.pcCategoryId),
+    },
+    {
+      value: 'Direct',
+      label: 'Hand Over a Project',
+      context: 'A.B. Osanda · 0715818709 · oipstudio.official@gmail.com',
+      onClick: onOpenProjectInquiry,
+    },
+  ];
 
   return (
     <section
@@ -57,11 +96,11 @@ export function HeroSection({
 
               <button
                 type="button"
-                onClick={onOpenAdminConsole}
+                onClick={onOpenProjectInquiry}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-700 bg-[#0D1426] px-5 py-3 text-sm font-medium text-slate-100 whitespace-nowrap shrink-0 transition-colors duration-150 hover:border-[#22D3EE]/60 hover:text-[#22D3EE] cursor-pointer"
               >
-                <ShieldCheck className="h-4 w-4 text-[#22D3EE]" />
-                <span>Admin Console</span>
+                <Briefcase className="h-4 w-4 text-[#22D3EE]" />
+                <span>Start a Project</span>
               </button>
 
               {contactRevealed && (
@@ -129,19 +168,21 @@ export function HeroSection({
           </div>
         </div>
 
-        {/* Full-Width 4-Column Studio Overview Strip */}
+        {/* Full-Width 4-Column Real Studio Overview Strip */}
         <div className="mt-12 grid grid-cols-1 gap-4 border-t border-slate-800/80 pt-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-          {STUDIO_METRICS.map((metric) => (
-            <div
-              key={metric.label}
-              className="rounded-xl border border-slate-800/80 bg-[#0D1426] p-5"
+          {realCards.map((card) => (
+            <button
+              key={card.label}
+              type="button"
+              onClick={card.onClick}
+              className="group rounded-xl border border-slate-800/80 bg-[#0D1426] p-5 text-left transition-colors duration-150 hover:border-[#22D3EE]/60 cursor-pointer"
             >
-              <div className="font-['JetBrains_Mono'] text-2xl font-semibold tabular-nums text-[#F8FAFC] md:text-3xl">
-                {metric.value}
+              <div className="font-['JetBrains_Mono'] text-2xl font-semibold tabular-nums text-[#F8FAFC] transition-colors group-hover:text-[#22D3EE] md:text-3xl">
+                {card.value}
               </div>
-              <div className="mt-1.5 text-sm font-medium text-[#22D3EE]">{metric.label}</div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">{metric.context}</p>
-            </div>
+              <div className="mt-1.5 text-sm font-medium text-[#22D3EE]">{card.label}</div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">{card.context}</p>
+            </button>
           ))}
         </div>
       </div>

@@ -1,4 +1,5 @@
 import {
+  Briefcase,
   Check,
   CloudUpload,
   Download,
@@ -25,6 +26,8 @@ import {
   type AppFormInput,
   type CategoryFormInput,
   type CategoryKind,
+  type InquiryStatus,
+  type ProjectInquiryRecord,
   type StudioAppRecord,
   type StudioCategoryRecord,
 } from '../utils/catalogValidation';
@@ -40,6 +43,7 @@ interface AdminConsoleModalProps {
   authError: string | null;
   categories: StudioCategoryRecord[];
   apps: StudioAppRecord[];
+  inquiries: ProjectInquiryRecord[];
   starterSynced: boolean;
   loadingCatalog: boolean;
   catalogError: string | null;
@@ -51,6 +55,8 @@ interface AdminConsoleModalProps {
   onDeleteCategory: (categoryId: string) => Promise<void>;
   onSaveApp: (input: AppFormInput, editingId?: string) => Promise<string>;
   onDeleteApp: (appId: string) => Promise<void>;
+  onUpdateInquiryStatus: (inquiryId: string, status: InquiryStatus) => Promise<void>;
+  onDeleteInquiry: (inquiryId: string) => Promise<void>;
 }
 
 const EMPTY_CATEGORY_FORM: CategoryFormInput = {
@@ -58,7 +64,7 @@ const EMPTY_CATEGORY_FORM: CategoryFormInput = {
   subtitle: 'OIP STUDIO Collection',
   kind: 'web',
   visibility: 'public',
-  sortOrder: 3,
+  sortOrder: 4,
 };
 
 function createEmptyAppForm(categoryId: string, kind: CategoryKind, sortOrder: number): AppFormInput {
@@ -87,6 +93,7 @@ export function AdminConsoleModal({
   authError,
   categories,
   apps,
+  inquiries,
   starterSynced,
   loadingCatalog,
   catalogError,
@@ -98,7 +105,10 @@ export function AdminConsoleModal({
   onDeleteCategory,
   onSaveApp,
   onDeleteApp,
+  onUpdateInquiryStatus,
+  onDeleteInquiry,
 }: AdminConsoleModalProps) {
+  const [adminTab, setAdminTab] = useState<'catalog' | 'inquiries'>('catalog');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('web-apps');
   const [statusBanner, setStatusBanner] = useState<{
     type: 'success' | 'error';
@@ -492,6 +502,112 @@ export function AdminConsoleModal({
                 </div>
               )}
 
+              {/* Workspace Switcher & Summary Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAdminTab('catalog')}
+                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-lg border px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      adminTab === 'catalog'
+                        ? 'border-[#22D3EE]/60 bg-[#22D3EE]/15 text-[#22D3EE]'
+                        : 'border-slate-800 bg-[#060913] text-slate-300 hover:border-slate-700'
+                    }`}
+                  >
+                    <span>Apps &amp; Categories</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdminTab('inquiries')}
+                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-lg border px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      adminTab === 'inquiries'
+                        ? 'border-[#22D3EE]/60 bg-[#22D3EE]/15 text-[#22D3EE]'
+                        : 'border-slate-800 bg-[#060913] text-slate-300 hover:border-slate-700'
+                    }`}
+                  >
+                    <Briefcase className="h-3.5 w-3.5" />
+                    <span>Client Requests ({inquiries.length})</span>
+                  </button>
+                </div>
+              </div>
+
+              {adminTab === 'inquiries' ? (
+                <div className="space-y-4">
+                  {inquiries.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-slate-800 bg-[#060913]/60 p-8 text-center">
+                      <p className="font-['Outfit'] text-base font-medium text-slate-200">
+                        No client project requests yet
+                      </p>
+                      <p className="mt-1 text-xs text-slate-400">
+                        Submissions from the &ldquo;Start a Project&rdquo; form will appear here.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      {inquiries.map((inq) => (
+                        <article
+                          key={inq.id}
+                          className="flex flex-col justify-between rounded-xl border border-slate-800 bg-[#060913] p-5"
+                        >
+                          <div>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <span className="font-medium text-[#22D3EE]">{inq.projectType}</span>
+                              <span className="font-['JetBrains_Mono'] text-[11px] text-slate-400">
+                                {inq.timeline}
+                              </span>
+                            </div>
+                            <h4 className="mt-2 font-['Outfit'] text-base font-semibold text-[#F8FAFC]">
+                              {inq.clientName}
+                            </h4>
+                            <p className="mt-0.5 font-['JetBrains_Mono'] text-xs text-slate-300">
+                              {inq.contactInfo}
+                            </p>
+                            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                              {inq.projectBrief}
+                            </p>
+                            <p className="mt-3 font-['JetBrains_Mono'] text-[11px] text-slate-500">
+                              {inq.createdAtLabel}
+                            </p>
+                          </div>
+
+                          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3">
+                            <select
+                              aria-label={`Update status for ${inq.clientName}`}
+                              value={inq.status}
+                              onChange={(e) => {
+                                void onUpdateInquiryStatus(
+                                  inq.id,
+                                  e.target.value as InquiryStatus
+                                ).catch(showError);
+                              }}
+                              className="rounded-lg border border-slate-700 bg-[#0D1426] px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-[#22D3EE]"
+                            >
+                              <option value="new">New</option>
+                              <option value="reviewed">Reviewed</option>
+                              <option value="completed">Completed</option>
+                            </select>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void onDeleteInquiry(inq.id)
+                                  .then(() => showSuccess(`Removed request from ${inq.clientName}.`))
+                                  .catch(showError);
+                              }}
+                              aria-label={`Delete inquiry from ${inq.clientName}`}
+                              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-700 bg-[#0D1426] px-3 py-1.5 text-xs text-slate-300 hover:border-rose-500/50 hover:text-rose-300 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
               {/* Summary Strip */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl border border-slate-800 bg-[#060913] p-4">
@@ -1215,6 +1331,8 @@ export function AdminConsoleModal({
                   )}
                 </section>
               </div>
+                </>
+              )}
             </div>
           )}
         </div>
