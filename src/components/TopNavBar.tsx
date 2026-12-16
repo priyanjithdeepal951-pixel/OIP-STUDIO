@@ -3,11 +3,17 @@ import { useState } from 'react';
 
 interface TopNavBarProps {
   onOpenAboutUs: () => void;
+  onOpenWebApps: () => void;
+  onOpenPcApps: () => void;
 }
 
 const STUDIO_EMAIL = 'oipstudio.official@gmail.com';
 
-export function TopNavBar({ onOpenAboutUs }: TopNavBarProps) {
+export function TopNavBar({
+  onOpenAboutUs,
+  onOpenWebApps,
+  onOpenPcApps,
+}: TopNavBarProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopyEmail = async () => {
@@ -22,18 +28,18 @@ export function TopNavBar({ onOpenAboutUs }: TopNavBarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#060913]/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-3.5 md:gap-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5 md:gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
-          className="flex items-center gap-3 whitespace-nowrap shrink-0 text-lg font-semibold tracking-tight text-[#F8FAFC] transition-opacity duration-150 hover:opacity-90"
+          className="flex items-center gap-2 whitespace-nowrap shrink-0 text-xs font-semibold tracking-tight text-[#F8FAFC] transition-opacity duration-150 hover:opacity-90 sm:gap-3 sm:text-lg"
         >
           <img
             src="/assets/aistudio/image_a0dcb98f.png"
             alt=""
             aria-hidden="true"
             referrerPolicy="no-referrer"
-            className="h-8 w-8 rounded-md object-cover border border-slate-700/70"
+            className="h-6 w-6 rounded-md object-cover border border-slate-700/70 sm:h-8 sm:w-8"
           />
           <span className="font-['Outfit']">OIP STUDIO</span>
         </a>
@@ -41,7 +47,7 @@ export function TopNavBar({ onOpenAboutUs }: TopNavBarProps) {
         {/* Zone 2: Interactive Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="flex items-center gap-4 text-sm text-slate-300 whitespace-nowrap shrink-0 md:gap-6"
+          className="flex items-center gap-1.5 text-[11px] text-slate-300 whitespace-nowrap shrink-0 sm:gap-4 sm:text-sm md:gap-6"
         >
           <button
             type="button"
@@ -50,18 +56,26 @@ export function TopNavBar({ onOpenAboutUs }: TopNavBarProps) {
           >
             About Us
           </button>
-          <span aria-hidden="true" className="hidden md:inline text-slate-600">
+          <span aria-hidden="true" className="text-slate-600">
             ·
           </span>
-          <span className="hidden md:inline text-slate-400">My Web Apps</span>
-          <span aria-hidden="true" className="hidden md:inline text-slate-600">
+          <button
+            type="button"
+            onClick={onOpenWebApps}
+            className="min-h-[40px] py-1 font-medium text-[#F8FAFC] underline-offset-8 decoration-[#22D3EE] transition-colors duration-150 hover:text-[#22D3EE] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            My Web Apps
+          </button>
+          <span aria-hidden="true" className="text-slate-600">
             ·
           </span>
-          <span className="hidden md:inline text-slate-400">My PC Apps</span>
-          <span aria-hidden="true" className="hidden md:inline text-slate-600">
-            ·
-          </span>
-          <span className="hidden md:inline text-slate-400">My PC Apps</span>
+          <button
+            type="button"
+            onClick={onOpenPcApps}
+            className="min-h-[40px] py-1 font-medium text-[#F8FAFC] underline-offset-8 decoration-[#22D3EE] transition-colors duration-150 hover:text-[#22D3EE] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            My PC Apps
+          </button>
         </nav>
 
         {/* Zone 3: Single Primary Contact Action */}
@@ -70,19 +84,17 @@ export function TopNavBar({ onOpenAboutUs }: TopNavBarProps) {
             type="button"
             onClick={handleCopyEmail}
             aria-label={`Copy email ${STUDIO_EMAIL}`}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#22D3EE] px-3.5 py-2 text-xs font-semibold text-[#060913] whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-[#67E8F9] sm:px-4 cursor-pointer"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#22D3EE] px-2.5 py-2 text-xs font-semibold text-[#060913] whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-[#67E8F9] sm:gap-2 sm:px-4 cursor-pointer"
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5" />
+                <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">Copied {STUDIO_EMAIL}</span>
-                <span className="sm:hidden">Copied</span>
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 <span className="hidden sm:inline">{STUDIO_EMAIL}</span>
-                <span className="sm:hidden">Email</span>
               </>
             )}
           </button>
